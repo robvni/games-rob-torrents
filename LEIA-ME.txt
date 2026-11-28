@@ -1,0 +1,15 @@
+Atualização 2.4
+Envie index.html, style.css, personagens.js, controle-neon.svg e fundo-gamer.jpg ao repositório. Crie a pasta personagens e envie PNGs transparentes autorizados com os nomes abaixo. Sem imagens, as laterais ficam vazias.
+kratos.png
+link.png
+sonic.png
+lucario.png
+crash.png
+big-boss.png
+master-chief.png
+lara-croft.png
+arthur-morgan.png
+mega-man.png
+mario.png
+luigi.png
+Visível a partir de 1500 pixels CSS. Não altere app.js ou config.js.
