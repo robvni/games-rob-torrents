@@ -16,17 +16,16 @@ label{display:block;font-size:12px;color:#c5d0df;margin-bottom:14px}label input:
 /* Neon azul */
 body{background:radial-gradient(ellipse at 80% 0,#102e55,transparent 45%),#050912}.wrap{width:min(1240px,94%)}.hero{margin:24px 0;padding:55px 32px!important;min-height:320px;border:1px solid #2386c8;border-radius:18px;background:linear-gradient(90deg,#060d19 0%,#060d19d9 38%,transparent 85%),url('banner-gamer.svg') center/cover;box-shadow:0 0 28px #0088ff25}.hero p{max-width:490px}.hero h1{text-shadow:0 0 28px #00aaff55}.consoles button{background:linear-gradient(145deg,#132d4c,#091423);border-color:#23547d;transition:.2s}.consoles button:hover,.consoles button.active{box-shadow:0 0 18px #00baff55;border-color:#37dfff}.torrent-card{transition:transform .2s,border-color .2s,box-shadow .2s}.torrent-card:hover{transform:translateY(-4px);border-color:#32cfff;box-shadow:0 0 20px #0088ff30}.primary{background:linear-gradient(110deg,#1265ff,#00a6cc)}.btn:focus-visible,.consoles button:focus-visible{outline:2px solid #55eaff;outline-offset:3px}@media(max-width:700px){.hero{padding:32px 18px!important;background-position:65% center;min-height:290px}.hero p{max-width:100%}.catalog{grid-template-columns:repeat(2,minmax(0,1fr))!important}.catalog .cover,.catalog .cover-placeholder{height:190px!important}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Controle neon — 2.3 */
-.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(90deg,#050914f5 0%,#050914d9 45%,#05091488 100%);}
-.hero::after{content:"";position:absolute;right:3%;top:5%;width:45%;height:90%;background:url("./controle-neon.svg") center/contain no-repeat;z-index:-1;pointer-events:none;}
-.hero h1,.hero p,.hero-note{max-width:55%;}
-@media(max-width:700px){.hero{padding-bottom:190px!important;}.hero::after{top:auto;bottom:5px;right:10%;width:80%;height:180px;}.hero h1,.hero p,.hero-note{max-width:100%;}}
 
-/* Laterais 2.4 */
-.side-art{display:none;position:fixed;top:100px;bottom:24px;width:min(260px,calc((100vw - 1240px)/2 - 12px));z-index:1;pointer-events:none;align-items:center;justify-content:center}.side-art.left{left:6px}.side-art.right{right:6px}.side-art img{width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 0 16px #00aaff80);opacity:1;transition:opacity .6s}.side-art img.fade{opacity:0}.side-art img:not([src]){visibility:hidden}@media(min-width:1500px){.side-art{display:flex}}@media(prefers-reduced-motion:reduce){.side-art img{transition:none}}
-
-/* Visual 2.5: fundo limpo */
+/* Visual 2.6: banner original e laterais responsivas */
 body{background:radial-gradient(ellipse at 80% 0,#102e55,transparent 65%),#050912;background-attachment:fixed;}
-.hero{min-height:390px;background:linear-gradient(100deg,#060d19 35%,#123a65);display:flex;flex-direction:column;justify-content:center;}
-@media(max-width:700px){.hero{min-height:320px;}}
-@media(min-width:1280px){.wrap{width:min(1240px,calc(100% - 280px));}.side-art{display:flex;width:min(260px,max(128px,calc((100vw - 1240px)/2 - 12px)));}}
+.hero{min-height:390px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:linear-gradient(90deg,#060d19 0%,#060d19d9 38%,transparent 85%),url('banner-gamer.svg?v=2.6') center/cover;}
+.hero h1,.hero p,.hero-note{max-width:58%;} .hero h1{font-size:clamp(48px,5.5vw,88px);}
+.side-art{display:none;position:fixed;top:100px;bottom:24px;width:min(260px,calc((100% - min(1240px,100% - 320px))/2 - 24px));z-index:1;pointer-events:none;align-items:center;justify-content:center;overflow:hidden;}
+.side-art.left{left:12px}.side-art.right{right:12px}
+.side-art img{display:block;width:100%;height:100%;max-height:540px;object-fit:contain;filter:drop-shadow(0 0 10px #00aaff80);opacity:1;transition:opacity .6s;}
+.side-art img.fade{opacity:0}.side-art img:not([src]){visibility:hidden}
+@media(min-width:1280px){.wrap{width:min(1240px,calc(100% - 320px));}.side-art{display:flex;}}
+@media(max-width:900px){.hero{min-height:320px;background:linear-gradient(90deg,#060d19 0%,#060d19d9 65%,#060d1977),url('banner-gamer.svg?v=2.6') right center/cover;}.hero h1,.hero p,.hero-note{max-width:100%;}}
+@media(max-width:700px){.hero{padding:32px 18px!important;}.hero h1{font-size:clamp(42px,9vw,64px);}}
+@media(prefers-reduced-motion:reduce){.side-art img{transition:none}}
