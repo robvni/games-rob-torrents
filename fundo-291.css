@@ -1,0 +1,4 @@
+.rob-game-backdrop{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.rob-game-backdrop img{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;object-position:center 35%;filter:blur(14px) brightness(.55) saturate(.85);opacity:0;transition:opacity .65s ease}
+.rob-game-backdrop img.active{opacity:.55}
+@media(prefers-reduced-motion:reduce){.rob-game-backdrop img{transition:none}}
