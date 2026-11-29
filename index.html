@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="novidades-29.css?v=2.9">
 <link rel="stylesheet" href="fundo-292.css?v=2.9.2">
 <link rel="stylesheet" href="estatisticas-30.css?v=3.0">
-<link rel="stylesheet" href="perfil-311.css?v=3.1.1"><link rel="stylesheet" href="elite-33.css?v=3.3"><link rel="stylesheet" href="community-34.css?v=3.4"></head>
+<link rel="stylesheet" href="perfil-311.css?v=3.1.1"><link rel="stylesheet" href="elite-33.css?v=3.3"><link rel="stylesheet" href="community-34.css?v=3.4"><link rel="stylesheet" href="xbox-341.css?v=3.4.1"></head>
 <body>
 <div id="rob-loading" role="status" aria-label="Carregando biblioteca" hidden><div class="rob-loading-inner"><img src="banner-gamer.svg" alt="" width="230" height="130"><strong>GAMES ROB <span>TORRENTS</span></strong><div class="rob-loading-track"><i></i></div><small>Carregando biblioteca...</small></div></div>
 <script>document.getElementById('rob-loading').hidden=false;setTimeout(()=>{document.getElementById('rob-loading')?.remove()},8000);</script>
@@ -18,15 +18,15 @@
 </header>
 <div class="side-art left" aria-hidden="true"><img alt=""></div><div class="side-art right" aria-hidden="true"><img alt=""></div>
 <main class="wrap">
-  <section class="hero"><div class="eyebrow">GAMES ROB • BIBLIOTECA 3.4</div>
+  <section class="hero"><div class="eyebrow">GAMES ROB • BIBLIOTECA 3.4.1</div>
     <h1>Sua biblioteca<br><span>de games.</span></h1>
     <p>Encontre e compartilhe torrents autorizados para PlayStation e Nintendo. Escolha a plataforma e explore a biblioteca.</p>
-    <div class="hero-note"><span class="dot"></span> PS2 • PS3 • PS4 • PS5 • Nintendo Switch • Switch 2</div>
+    <div class="hero-note"><span class="dot"></span> PS2 • PS3 • PS4 • PS5 • Nintendo Switch • Switch 2 • Xbox 360</div>
   </section>
   <section id="rob-stats" aria-label="Estatísticas"><h2>Estatísticas Games ROB</h2><div id="rob-stats-grid"></div><small id="rob-stats-status" role="status">Carregando estatísticas…</small><details><summary>Ranking dos jogos mais baixados</summary><ol id="rob-ranking"></ol></details><details id="rob-admin-stats" hidden><summary>Administração • acessos por dia</summary><div id="rob-daily"></div></details></section>
 <nav id="consoles" class="consoles"></nav><section class="toolbar">
     <div class="searchbox"><span>⌕</span><input id="search" placeholder="Pesquisar jogo..."></div>
-    <select id="platform-filter" aria-label="Filtrar plataforma"><option value="">Todas as plataformas</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>Nintendo Switch</option><option>Nintendo Switch 2</option></select><select id="sort" aria-label="Ordenar"><option value="new">Recentes</option><option value="az">A–Z</option><option value="popular">Mais baixados</option></select>
+    <select id="platform-filter" aria-label="Filtrar plataforma"><option value="">Todas as plataformas</option><option>PS2</option><option>PS3</option><option>PS4</option><option>PS5</option><option>Nintendo Switch</option><option>Nintendo Switch 2</option><option>Xbox 360</option></select><select id="sort" aria-label="Ordenar"><option value="new">Recentes</option><option value="az">A–Z</option><option value="popular">Mais baixados</option></select>
   </section>
   <section class="section-head"><div><div class="eyebrow">BIBLIOTECA</div><h2>Jogos publicados</h2></div><span id="count" class="count">0 jogos</span></section>
   <section id="catalog" class="catalog"><div class="empty">Configure o Supabase para carregar a biblioteca.</div></section>
@@ -37,7 +37,7 @@
     <form id="upload-form">
       <label>Nome do jogo<input id="title" required maxlength="100" placeholder="Ex.: Gran Turismo 4"></label>
       <div class="two">
-        <label>Plataforma<select id="platform" required><option value="PS2">PS2</option><option value="PS3">PS3</option><option value="PS4">PS4</option><option value="PS5">PS5</option><option value="Nintendo Switch">Nintendo Switch</option><option value="Nintendo Switch 2">Nintendo Switch 2</option></select></label>
+        <label>Plataforma<select id="platform" required><option value="PS2">PS2</option><option value="PS3">PS3</option><option value="PS4">PS4</option><option value="PS5">PS5</option><option value="Nintendo Switch">Nintendo Switch</option><option value="Nintendo Switch 2">Nintendo Switch 2</option><option value="Xbox 360">Xbox 360</option></select></label>
         <label>Região / versão<input id="details" maxlength="100" placeholder="Ex.: PAL • versão 1.0"></label>
       </div>
       <label>Imagem da capa<input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
@@ -62,7 +62,7 @@
     <div class="two"><button class="btn primary" type="submit">Entrar</button><button class="btn secondary" type="button" id="signup">Criar conta</button></div><p id="auth-status" class="status"></p>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-30.js?v=3.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-341.js?v=3.4.1"></script>
 <script src="personagens.js?v=2.6" defer></script>
 <script src="audio-283.js?v=2.8.3" defer></script>
 <script src="novidades-29.js?v=2.9" defer></script>
