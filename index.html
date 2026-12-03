@@ -85,4 +85,26 @@
 <script src="novidades-29.js?v=2.9" defer></script>
 <script src="fundo-292.js?v=2.9.2" defer></script>
 <script src="estatisticas-30.js?v=3.0" defer></script>
-<script src="perfil-card372.js?v=3.7.15" defer></script><script src="elite-33.js?v=3.3" defer></script><script src="community-34.js?v=3.7.5" defer></script><script src="ultimate-36.js?v=3.7.13" defer></script></body></html>
+<script src="perfil-card372.js?v=3.7.15" defer></script><script src="elite-33.js?v=3.3" defer></script><script src="community-34.js?v=3.7.5" defer></script><script src="ultimate-36.js?v=3.7.13" defer></script><script>
+(() => {
+ const catalog=document.getElementById('catalog'); if(!catalog)return;
+ const seen=new WeakMap();
+ function adjust(img){
+  const src=img.currentSrc||img.src;if(!img.naturalWidth||seen.get(img)===src)return;seen.set(img,src);
+  const card=img.closest('.torrent-card'); const title=card?.querySelector('h3')?.textContent.trim().toLowerCase();
+  const probe=new Image();probe.crossOrigin='anonymous';
+  probe.onload=()=>{if(!img.isConnected||(img.currentSrc||img.src)!==src)return;
+   try{const c=document.createElement('canvas');const scale=Math.min(1,512/Math.max(probe.width,probe.height));c.width=Math.max(1,Math.round(probe.width*scale));c.height=Math.max(1,Math.round(probe.height*scale));const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(probe,0,0,c.width,c.height);const {width:w,height:h}=c,d=ctx.getImageData(0,0,w,h).data;
+   const pixel=(x,y)=>Array.from(d.subarray((y*w+x)*4,(y*w+x)*4+4));const bg=pixel(0,0);const match=(p)=>p[3]<20||(bg[3]>240&&p[3]>240&&Math.max(...p.slice(0,3).map((v,i)=>Math.abs(v-bg[i])))<18);
+   if(![pixel(w-1,0),pixel(0,h-1),pixel(w-1,h-1)].every(match))return;
+   let l=w,r=-1,t=h,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!match(pixel(x,y))){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}}
+   if(r<l||b<t)return;let cw=r-l+1,ch=b-t+1;if(cw<w*.35||ch<h*.35||cw/ch<.45||cw/ch>1.1)return;if(cw>w*.94&&ch>h*.94)return;
+   const out=document.createElement('canvas');const k=1/scale;out.width=Math.round(cw*k);out.height=Math.round(ch*k);out.getContext('2d').drawImage(probe,l*k,t*k,cw*k,ch*k,0,0,out.width,out.height);const url=out.toDataURL('image/png');seen.set(img,url);img.src=url;
+   }catch(e){fallback();}};
+  function fallback(){ /* Keep original when pixels cannot be read. */ }
+  probe.onerror=fallback;probe.src=src;
+ }
+ catalog.addEventListener('load',e=>{if(e.target.matches('img.cover'))adjust(e.target)},true);
+ new MutationObserver(()=>catalog.querySelectorAll('img.cover').forEach(adjust)).observe(catalog,{childList:true,subtree:true});catalog.querySelectorAll('img.cover').forEach(adjust);
+})();
+</script></body></html>
