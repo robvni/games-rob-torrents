@@ -12,11 +12,59 @@
  const approvalPanel=document.createElement('section');approvalPanel.className='panel hidden';approvalPanel.style.cssText='margin:16px 0;padding:16px;border:1px solid #29435a;border-radius:12px';$('upload-panel').before(approvalPanel);
  async function approvals(){approvalPanel.classList.toggle('hidden',!admin);if(!admin){approvalPanel.replaceChildren();return;}const {data,error}=await db.rpc('rob_approval_list320');approvalPanel.replaceChildren();const h=document.createElement('h3');h.textContent='Aprovação de usuários • '+(data||[]).filter(x=>x.status==='pending').length+' pendentes';approvalPanel.append(h);if(error){approvalPanel.append(error.message);return;}for(const x of data||[]){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0';const label=document.createElement('span');label.textContent=x.email+' • '+(x.status==='pending'?'Aguardando aprovação':'Recusado');row.append(label);for(const [status,title] of [['approved','Aprovar'],['rejected','Recusar']]){if(x.status===status)continue;const b=document.createElement('button');b.className='btn ghost';b.textContent=title;b.onclick=async()=>{if(!confirm(title+' '+x.email+'?'))return;b.disabled=true;const r=await db.rpc('rob_approval_set320',{p_user:x.user_id,p_status:status});if(r.error){alert(r.error.message);b.disabled=false;}else await approvals();};row.append(b);}approvalPanel.append(row);}}
  async function refreshUser(){const {data:{user:u}}=await db.auth.getUser();user=u;admin=false;if(u){const r=await db.rpc("is_admin");admin=r.data===true;const a=await db.rpc("rob_approval_status320");approval=admin?"approved":a.data||"pending";}else approval="pending";$("sort").hidden=!admin;$("sort").style.display=admin?"":"none";$("upload-panel").classList.toggle("hidden",!admin);$("user-label").textContent=u?u.email+(approval==="approved"?"":approval==="rejected"?" • Cadastro recusado":" • Aguardando aprovação"):"Visitante";$("login-btn").classList.toggle("hidden",!!u);$("logout-btn").classList.toggle("hidden",!u);}
- async function load(){if(user&&!admin){const a=await db.rpc("rob_approval_status320");approval=a.data||"pending";}await approvals();if(!admin){draftPanel.classList.add("hidden");draftPanel.replaceChildren();drafts=[];editing=null;}if(user&&approval!=="approved"){items=[];if(selected)closeDetail();quota.textContent="Downloads bloqueados até aprovação do ADMIN.";$("catalog").innerHTML=`<div class="empty">${approval==="rejected"?"Cadastro recusado. Entre em contato com o administrador.":"Cadastro aguardando aprovação do administrador. Volte em breve."}</div>`;return;}await refreshQuota();await ranking();const {data,error}=await db.from("torrents").select(user?"*":"id,title,category,platform,details,description,cover_path,cover_url,created_at,downloads,wallpaper_url").eq("is_draft",false).order("created_at",{ascending:false});if(error){$("catalog").innerHTML='<div class="empty">Erro ao carregar catálogo. Verifique a configuração do banco.</div>';return;}items=data||[];render();await loadDrafts();}
- function render(){if(selected){renderDetail();}const q=normalize($("search").value),p=$("platform-filter").value;let list=items.filter(x=>(!p||x.platform===p)&&normalize(x.title).startsWith(q));const recent=(a,b)=>new Date(b.created_at)-new Date(a.created_at)||a.title.localeCompare(b.title,"pt-BR");list.sort((a,b)=>globalOrder==="az"?a.title.localeCompare(b.title,"pt-BR")||recent(a,b):globalOrder==="old"?-recent(a,b):globalOrder==="new"?recent(a,b):globalOrder==="downloads"?(Number(b.downloads)||0)-(Number(a.downloads)||0)||recent(a,b):(views[b.id]||0)-(views[a.id]||0)||(Number(b.downloads)||0)-(Number(a.downloads)||0)||recent(a,b));const total=list.length;page=Math.max(1,Math.min(page,Math.ceil(total/12)));$("page").textContent=`${page} / ${Math.max(1,Math.ceil(total/12))}`;$("prev").disabled=page===1;$("next").disabled=page*12>=total;$("count").textContent=`${list.length} ${list.length===1?"jogo":"jogos"}`;if(!list.length){$("catalog").innerHTML='<div class="empty">Nenhum jogo encontrado nesta plataforma.</div>';return;}
+ async function load(){if(user&&!admin){const a=await db.rpc("rob_approval_status320");approval=a.data||"pending";}await approvals();if(!admin){draftPanel.classList.add("hidden");draftPanel.replaceChildren();drafts=[];editing=null;}if(user&&approval!=="approved"){items=[];releaseCoverVisual26();if(selected)closeDetail();quota.textContent="Downloads bloqueados até aprovação do ADMIN.";$("catalog").innerHTML=`<div class="empty">${approval==="rejected"?"Cadastro recusado. Entre em contato com o administrador.":"Cadastro aguardando aprovação do administrador. Volte em breve."}</div>`;return;}await refreshQuota();await ranking();const {data,error}=await db.from("torrents").select(user?"*":"id,title,category,platform,details,description,cover_path,cover_url,created_at,downloads,wallpaper_url").eq("is_draft",false).order("created_at",{ascending:false});if(error){releaseCoverVisual26();$("catalog").innerHTML='<div class="empty">Erro ao carregar catálogo. Verifique a configuração do banco.</div>';return;}items=data||[];render();await loadDrafts();}
+ // Padroniza apenas a área visível do PNG no catálogo.
+ // Pixels opacos ou parcialmente transparentes (inclusive molduras) nunca são descartados.
+ function visibleCoverBounds26(data,w,h){
+  let l=w,t=h,r=-1,b=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(data[(y*w+x)*4+3]===0)continue;
+   if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;
+  }
+  if(r<l||b<t)return null;
+  return {x:l,y:t,width:r-l+1,height:b-t+1};
+ }
+ const coverVisualCache26=new Map();
+ function coverVisual26(src){
+  if(coverVisualCache26.has(src))return coverVisualCache26.get(src);
+  const task=new Promise(resolve=>{
+   const probe=new Image();probe.crossOrigin='anonymous';
+   probe.onerror=()=>resolve(null);
+   probe.onload=async()=>{
+    try{
+     const w=probe.naturalWidth,h=probe.naturalHeight;
+     if(!w||!h||w*h>12000000){resolve(null);return;}
+     const c=document.createElement('canvas');c.width=w;c.height=h;
+     const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(probe,0,0);
+     const rect=visibleCoverBounds26(ctx.getImageData(0,0,w,h).data,w,h);
+     if(!rect||(rect.width===w&&rect.height===h)){resolve(null);return;}
+     // URL temporária de uma cópia para a vitrine; o original fica no Supabase.
+     const out=document.createElement('canvas');out.width=rect.width;out.height=rect.height;
+     out.getContext('2d').drawImage(probe,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
+     const blob=await new Promise(done=>out.toBlob(done,'image/png'));resolve(blob||null);
+    }catch{resolve(null);}
+   };
+   probe.src=src;
+  });
+  coverVisualCache26.set(src,task);
+  if(coverVisualCache26.size>36)coverVisualCache26.delete(coverVisualCache26.keys().next().value);
+  return task;
+ }
+ function releaseCoverVisual26(){
+  $('catalog').querySelectorAll('img[data-visual26]').forEach(img=>URL.revokeObjectURL(img.dataset.visual26));
+ }
+ async function fitCoverVisual26(img){
+  const src=img.getAttribute('src');if(!src)return;
+  const copy=await coverVisual26(src);
+  if(!copy||!img.isConnected||img.getAttribute('src')!==src)return;
+  const url=URL.createObjectURL(copy);
+  img.dataset.visual26=url;img.src=url;
+ }
+ function render(){releaseCoverVisual26();if(selected){renderDetail();}const q=normalize($("search").value),p=$("platform-filter").value;let list=items.filter(x=>(!p||x.platform===p)&&normalize(x.title).startsWith(q));const recent=(a,b)=>new Date(b.created_at)-new Date(a.created_at)||a.title.localeCompare(b.title,"pt-BR");list.sort((a,b)=>globalOrder==="az"?a.title.localeCompare(b.title,"pt-BR")||recent(a,b):globalOrder==="old"?-recent(a,b):globalOrder==="new"?recent(a,b):globalOrder==="downloads"?(Number(b.downloads)||0)-(Number(a.downloads)||0)||recent(a,b):(views[b.id]||0)-(views[a.id]||0)||(Number(b.downloads)||0)-(Number(a.downloads)||0)||recent(a,b));const total=list.length;page=Math.max(1,Math.min(page,Math.ceil(total/12)));$("page").textContent=`${page} / ${Math.max(1,Math.ceil(total/12))}`;$("prev").disabled=page===1;$("next").disabled=page*12>=total;$("count").textContent=`${list.length} ${list.length===1?"jogo":"jogos"}`;if(!list.length){$("catalog").innerHTML='<div class="empty">Nenhum jogo encontrado nesta plataforma.</div>';return;}
  list=list.slice((page-1)*12,page*12);$("catalog").innerHTML=list.map(x=>`<article class="torrent-card" data-game="${esc(x.id)}" data-created-at="${esc(x.created_at)}" data-wallpaper="${esc(x.wallpaper_url)}">${x.cover_path?`<img class="cover" src="${esc(x.cover_url||"")}" data-cover="${esc(x.cover_path)}" alt="Capa de ${esc(x.title)}">`:x.cover_url?`<img class="cover" src="${esc(x.cover_url)}" alt="Capa de ${esc(x.title)}">`:`<div class="cover-placeholder">${esc(x.platform)}</div>`}<div class="card-content"><div class="card-top"><span class="tag">${esc(x.platform)}</span><span class="tag">${x.torrent_path?".TORRENT":""}${x.torrent_path&&hasMagnet(x)?" + ":""}${hasMagnet(x)?"MAGNET":""}</span></div><h3><button type="button" class="game-open35" data-open="${esc(x.id)}">${esc(x.title)}</button></h3>${x.created_at?`<small class="catalog-date3233">Publicado em ${esc(new Date(x.created_at).toLocaleDateString("pt-BR"))}</small>`:""}<div class="actions"><button class="btn ghost" data-open="${esc(x.id)}">Ver detalhes</button>${x.torrent_path?`<button class="btn primary" data-file="${esc(x.torrent_path)}" data-id="${esc(x.id)}">Baixar .torrent</button>`:""}${!user?`<button class="btn ghost" data-login>Entre para baixar</button>`:""}${admin?`<button class="btn ghost" data-edit="${esc(x.id)}">Editar</button><button class="btn ghost" data-delete="${esc(x.id)}">Excluir</button>`:""}</div><small>${x.downloads||0} acessos ao download</small></div></article>`).join("");
  document.querySelectorAll("#catalog [data-open]").forEach(b=>b.onclick=()=>openDetail(b.dataset.open));document.querySelectorAll("#catalog .cover,#catalog .cover-placeholder").forEach(b=>{b.onclick=()=>openDetail(b.closest("[data-game]").dataset.game);});
- document.querySelectorAll("img[data-cover]").forEach(async img=>{img.src=db.storage.from("game-covers").getPublicUrl(img.dataset.cover).data.publicUrl;});
+ document.querySelectorAll("#catalog img[data-cover]").forEach(img=>{img.src=db.storage.from("game-covers").getPublicUrl(img.dataset.cover).data.publicUrl;});
+ document.querySelectorAll("#catalog img.cover").forEach(fitCoverVisual26);
  document.querySelectorAll("#catalog [data-login]").forEach(b=>b.onclick=()=>$("auth-dialog").showModal());document.querySelectorAll("#catalog [data-edit]").forEach(b=>b.onclick=()=>{editGame(items.find(x=>x.id===b.dataset.edit));});document.querySelectorAll("#catalog [data-delete]").forEach(b=>b.onclick=async()=>{if(!admin||!confirm("Excluir este cadastro?"))return;const {error}=await db.from("torrents").delete().eq("id",b.dataset.delete);if(error)alert(error.message);else await load();});document.querySelectorAll("#catalog [data-file]").forEach(b=>b.onclick=()=>downloadFile(b.dataset.file,b.dataset.id));document.querySelectorAll("#catalog [data-magnet-open]").forEach(b=>b.onclick=()=>openMagnet(b.dataset.magnetOpen,Number(b.dataset.slot)));document.querySelectorAll("#catalog [data-magnet]").forEach(b=>b.onclick=()=>copyMagnet(b.dataset.magnet,Number(b.dataset.slot)));}
 
  const detail=$('game-detail35'); window.robUltimateOpen=openDetail;

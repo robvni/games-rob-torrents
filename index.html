@@ -12,8 +12,14 @@
 /* Capas completas, sem recorte ou deformacao. */
 #catalog .torrent-card > img.cover,
 #catalog .torrent-card > .cover-placeholder {
-  width: 100%;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: none;
+  padding: 0 !important;
   aspect-ratio: 2 / 3 !important;
   box-sizing: border-box;
   background: #0b1019;
@@ -113,7 +119,7 @@
     <div class="two"><button class="btn primary" type="submit">Entrar</button><button class="btn secondary" type="button" id="signup">Criar conta</button></div><p id="auth-status" class="status"></p>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.25"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.26"></script>
 <script src="personagens.js?v=3.7.8" defer></script>
 <script src="audio-283.js?v=2.8.3" defer></script>
 <script src="novidades-29.js?v=2.9" defer></script>
