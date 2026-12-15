@@ -54,6 +54,42 @@
  platform3221.addEventListener('change',()=>{const next=template3221();if(!custom3221 && !editing && info3221.value===auto3221)info3221.value=next;auto3221=next;});
  $('restore-info3221').onclick=()=>{if(info3221.value && info3221.value!==template3221()&&!confirm('Substituir as informações atuais pelo texto padrão da plataforma?'))return;info3221.value=template3221();auto3221=info3221.value;custom3221=false;};
  function resetInfo3221(){auto3221=template3221();custom3221=false;info3221.value=auto3221;}
+
+ const autoButton=$('auto-search324'), autoStatus=$('auto-status324'), autoResults=$('auto-results324');
+ let autoSeq=0;
+ const clearAuto=()=>{autoSeq++;autoResults.replaceChildren();autoStatus.textContent='';autoButton.disabled=false;};
+ form321.addEventListener('reset',clearAuto);$('title').addEventListener('input',clearAuto);
+ const https324=v=>{try{const u=new URL(typeof v==='string'?v.startsWith('//')?'https:'+v:v:'');return u.protocol==='https:'?u.href:'';}catch{return '';}};
+ const image324=(v,size)=>https324(v?.url||v?.image_url||v)|| (v?.image_id&&/^[a-z0-9]+$/i.test(v.image_id)?`https://images.igdb.com/igdb/image/upload/t_${size}/${v.image_id}.jpg`:'');
+ const list324=v=>Array.isArray(v)?v:Array.isArray(v?.data)?v.data:[];
+ function platformName324(p){const n=normalize(typeof p==='string'?p:p?.abbreviation||p?.name);return ({'ps2':'PS2','playstation 2':'PS2','ps3':'PS3','playstation 3':'PS3','ps4':'PS4','playstation 4':'PS4','ps5':'PS5','playstation 5':'PS5','switch':'Nintendo Switch','nintendo switch':'Nintendo Switch','switch 2':'Nintendo Switch 2','nintendo switch 2':'Nintendo Switch 2','xbox360':'Xbox 360','xbox 360':'Xbox 360'})[n];}
+ autoButton.onclick=async()=>{
+ if(!admin)return;const name=$('title').value.trim();if(!name){autoStatus.textContent='Digite o nome do jogo primeiro.';return;}
+ const seq=++autoSeq;autoButton.disabled=true;autoResults.replaceChildren();autoStatus.textContent='Consultando IGDB e SteamGridDB...';
+ try{const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Entre novamente na conta ADMIN.');
+ const {data,error}=await db.functions.invoke('games-rob-auto-post',{body:{name},headers:{Authorization:`Bearer ${session.access_token}`}});
+ if(seq!==autoSeq||!admin)return;if(error)throw Error('Falha na consulta: '+error.message);if(data?.error)throw Error(String(data.error));
+ const games=list324(data?.games), grids=list324(data?.grids), heroes=list324(data?.heroes), imageGames=list324(data?.imageGames);
+ if(!games.length&&!grids.length&&!heroes.length)throw Error('Nenhum resultado encontrado. Confira o nome do jogo.');
+ const add=(tag,txt,parent=autoResults)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
+ const gameSelect=add('select','');gameSelect.setAttribute('aria-label','Jogo encontrado');
+ for(const [i,g] of games.entries()){const opt=add('option',g.name||g.title||'Resultado '+(i+1),gameSelect);opt.value=String(i);}
+ if(!games.length)gameSelect.hidden=true;
+ const panel=add('div','');const show=()=>{panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
+ const platforms=(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean);
+ const desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'');
+ const coverChoices=[image324(g.cover,'cover_big')];const bannerChoices=[...list324(g.artworks).map(x=>image324(x,'1080p'))];
+ const match=normalize(g.name||g.title||name);const imageMatch=imageGames.length===1&&normalize(imageGames[0]?.name)===match;
+ if(imageMatch||(!imageGames.length&&games.length<=1)){coverChoices.push(...grids.map(x=>image324(x,'cover_big')));bannerChoices.push(...heroes.map(x=>image324(x,'1080p')));}
+ const pick=(label,urls)=>{add('p',label,panel);const select=add('select','',panel);const empty=add('option','Manter campo atual',select);empty.value='';for(const [i,url] of [...new Set(urls.filter(Boolean))].entries()){const o=add('option','Imagem '+(i+1),select);o.value=url;}const img=add('img','',panel);img.alt=label;img.style.cssText='display:none;max-width:100%;max-height:220px;object-fit:contain;margin:8px 0';img.referrerPolicy='no-referrer';select.onchange=()=>{img.style.display=select.value?'block':'none';if(select.value)img.src=select.value;else img.removeAttribute('src');};if(select.options.length>1){select.selectedIndex=1;select.onchange();}return select;};
+ const cover=pick('Capa vertical',coverChoices),banner=pick('Banner horizontal',bannerChoices);
+ if(desc)add('p',desc,panel);if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
+ const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';apply.onclick=()=>{if(!admin||seq!==autoSeq)return;if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
+ if(cover.value){$('cover-file').value='';$('cover-url').value=cover.value;}if(banner.value){$('wallpaper-file').value='';$('wallpaper-remove').checked=false;$('wallpaper-url').value=banner.value;}if(desc)$('description').value=desc.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira as imagens, plataforma e idioma da descrição antes de publicar.';};};
+ gameSelect.onchange=show;show();autoStatus.textContent='Consulta concluída. Escolha o resultado e confira as imagens. A descrição pode estar no idioma original da fonte.';
+ }catch(e){if(seq===autoSeq)autoStatus.textContent=e.message||'Erro na consulta.';}finally{if(seq===autoSeq)autoButton.disabled=false;}
+ };
+
  function cleanInfo3222(value){return String(value||'').replace(/\[([^\]\n]+)\]\((?:https?:\/\/|www\.)[^\s)]+\)/gi,'$1').replace(/\s*\((?:https?:\/\/|www\.)[^\s)]+\)/gi,'').replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').replace(/[ \t]+(?=\n|$)/g,'').replace(/:[ \t]*(?=\n|$)/g,':').replace(/(^[ \t]*- [^\n:]+):(?=\n|$)/gm,'$1').trim();}
  function renderInfo3221(value){return esc(cleanInfo3222(value)||'Não informadas.');}
  publish321.textContent="Publicar jogo";
