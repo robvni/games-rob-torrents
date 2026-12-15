@@ -89,13 +89,126 @@
    return new File([png],name+'.png',{type:'image/png'});
   }finally{img.close();}
  }
+ // Remove somente regiões de cor semelhante conectadas à borda da imagem.
+ // Não recorta, redimensiona nem tenta adivinhar o contorno da embalagem.
+ function backgroundMask25(data,w,h,tolerance,sample=null){
+  const n=w*h,mask=new Uint8Array(n),queue=new Int32Array(n);
+  const corners=[0,w-1,(h-1)*w,n-1];
+  const colour=i=>[data[i*4],data[i*4+1],data[i*4+2]];
+  const distance=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2]));
+  // Uma cor precisa estar em pelo menos três cantos para a detecção automática.
+  const samples=corners.filter(i=>data[4*i+3]>0).map(colour);
+  const base=sample||samples.find(c=>samples.filter(s=>distance(s,c)<=tolerance).length>=3);
+  if(!base)return {mask,count:0,detected:false};
+  let head=0,tail=0,count=0;
+  function visit(i){
+   if(mask[i])return;
+   const p=i*4;
+   if(data[p+3]!==0&&(Math.abs(data[p]-base[0])>tolerance||Math.abs(data[p+1]-base[1])>tolerance||Math.abs(data[p+2]-base[2])>tolerance))return;
+   mask[i]=1;queue[tail++]=i;if(data[p+3]>0)count++;
+  }
+  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}
+  for(let y=1;y<h-1;y++){visit(y*w);visit(y*w+w-1);}
+  while(head<tail){const i=queue[head++],x=i%w;if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<n-w)visit(i+w);}
+  return {mask,count,detected:true};
+ }
+ async function removeBackground25(source,current,onApply,trigger){
+  const bitmap=await createImageBitmap(source);
+  const w=bitmap.width,h=bitmap.height;
+  if(w*h>12000000){bitmap.close();throw Error('Imagem muito grande para edição de fundo. Escolha uma capa de até 12 megapixels.');}
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close();
+  const base=ctx.getImageData(0,0,w,h),pixels=ctx.createImageData(w,h);pixels.data.set(base.data);
+  if(current&&current!==source){
+   const bmp=await createImageBitmap(current);
+   if(bmp.width===w&&bmp.height===h){ctx.clearRect(0,0,w,h);ctx.drawImage(bmp,0,0);pixels.data.set(ctx.getImageData(0,0,w,h).data);}
+   bmp.close();
+  }
+  ctx.putImageData(pixels,0,0);
+  const dialog=document.createElement('dialog');dialog.className='bg-editor25';dialog.setAttribute('aria-label','Remover fundo da capa');
+  const make=(tag,text,parent=dialog)=>{const el=document.createElement(tag);if(text)el.textContent=text;parent.append(el);return el;};
+  const head=make('div','');head.className='bg-head25';make('strong','Remover fundo da capa',head);
+  const btn=(label,parent=dialog)=>{const b=make('button',label,parent);b.type='button';return b;};
+  const close=btn('Fechar ×',head);close.onclick=()=>dialog.close();
+  make('p','Remova somente o fundo externo. Confira se a moldura, os logotipos e os cantos permanecem intactos antes de aplicar.');
+  const controls=make('div','');controls.className='bg-controls25';
+  const toleranceLabel=make('label','Sensibilidade: ',controls),tol=make('input','',toleranceLabel);tol.type='range';tol.min='0';tol.max='60';tol.value='8';tol.step='1';const value=make('span','8',toleranceLabel);tol.oninput=()=>{value.textContent=tol.value;};
+  const auto=btn('Detectar fundo',controls),pick=btn('Selecionar cor',controls),erase=btn('Apagar',controls),restore=btn('Restaurar',controls);
+  const reset=btn('Voltar à original',controls),undo=btn('Desfazer',controls);undo.disabled=true;
+  const brushLabel=make('label','Pincel: ',controls),brush=make('input','',brushLabel);brush.type='range';brush.min='1';brush.max='80';brush.value='15';brush.setAttribute('aria-label','Tamanho do pincel');
+  const stage=make('div','');stage.className='bg-stage25';canvas.setAttribute('aria-label','Prévia editável da capa');stage.append(canvas);
+  const status=make('p','Detecte o fundo ou selecione uma cor externa. Use Restaurar para recuperar detalhes.');status.setAttribute('role','status');
+  const actions=make('div','');actions.className='bg-actions25';const before=btn('Mostrar original',actions),apply=btn('Aplicar fundo transparente',actions);apply.className='bg-primary25';
+  let mode='',sample=null,previous=null,pressed=false,last=null,showingOriginal=false,busy=false;
+  function remember(){previous=new Uint8ClampedArray(pixels.data);undo.disabled=false;}
+  function render(){ctx.putImageData(showingOriginal?base:pixels,0,0);}
+  function setMode(v){mode=v;for(const [el,key] of [[pick,'pick'],[erase,'erase'],[restore,'restore']])el.setAttribute('aria-pressed',String(v===key));canvas.style.cursor=v?'crosshair':'default';}
+  function editable(){if(showingOriginal){showingOriginal=false;before.textContent='Mostrar original';render();}}
+  function detect(colour){
+   editable();const result=backgroundMask25(base.data,w,h,Number(tol.value),colour);
+   if(!result.detected||!result.count){status.textContent='Nenhum fundo uniforme encontrado. Selecione uma cor externa ou use Apagar.';return;}
+   remember();pixels.data.set(base.data);
+   for(let i=0;i<result.mask.length;i++)if(result.mask[i])pixels.data[i*4+3]=0;
+   render();status.textContent='Fundo detectado. Confira a moldura; use Restaurar se alguma parte dela desaparecer.';
+  }
+  auto.onclick=()=>{setMode('');sample=null;detect(null);};
+  pick.onclick=()=>{editable();setMode('pick');status.textContent='Clique em uma região do fundo externo da capa.';};
+  erase.onclick=()=>{editable();setMode('erase');status.textContent='Arraste o pincel para apagar pequenas áreas.';};
+  restore.onclick=()=>{editable();setMode('restore');status.textContent='Arraste o pincel sobre a moldura para restaurá-la.';};
+  reset.onclick=()=>{editable();remember();pixels.data.set(base.data);render();setMode('');status.textContent='Imagem original restaurada.';};
+  undo.onclick=()=>{if(!previous)return;editable();pixels.data.set(previous);previous=null;undo.disabled=true;render();};
+  before.onclick=()=>{showingOriginal=!showingOriginal;before.textContent=showingOriginal?'Mostrar resultado':'Mostrar original';render();};
+  function point(e){const b=canvas.getBoundingClientRect();return [Math.max(0,Math.min(w-1,Math.floor((e.clientX-b.left)*w/b.width))),Math.max(0,Math.min(h-1,Math.floor((e.clientY-b.top)*h/b.height)))];}
+  function dab(x,y){
+   const b=canvas.getBoundingClientRect(),radius=Math.max(1,Number(brush.value)*w/b.width/2),rr=radius*radius;
+   for(let yy=Math.max(0,Math.floor(y-radius));yy<=Math.min(h-1,Math.ceil(y+radius));yy++)for(let xx=Math.max(0,Math.floor(x-radius));xx<=Math.min(w-1,Math.ceil(x+radius));xx++){
+    if((xx-x)**2+(yy-y)**2>rr)continue;const p=(yy*w+xx)*4;if(mode==='erase')pixels.data[p+3]=0;else pixels.data.set(base.data.subarray(p,p+4),p);
+   }
+  }
+  canvas.onpointerdown=e=>{
+   if(!mode||busy)return;e.preventDefault();editable();const p=point(e);
+   if(mode==='pick'){const i=(p[1]*w+p[0])*4;sample=Array.from(base.data.subarray(i,i+3));setMode('');detect(sample);return;}
+   remember();pressed=true;last=p;canvas.setPointerCapture(e.pointerId);dab(...p);render();
+  };
+  canvas.onpointermove=e=>{if(!pressed)return;const p=point(e),steps=Math.max(1,Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])/2));for(let i=1;i<=steps;i++)dab(last[0]+(p[0]-last[0])*i/steps,last[1]+(p[1]-last[1])*i/steps);last=p;render();};
+  canvas.onpointerup=canvas.onpointercancel=()=>{pressed=false;last=null;};
+  apply.onclick=async()=>{
+   if(busy)return;busy=true;apply.disabled=true;editable();
+   try{const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob||blob.size>5*1024*1024)throw Error('PNG excede 5 MB. Use uma imagem menor.');
+    const ok=await onApply(new File([blob],'capa.png',{type:'image/png'}));if(ok)dialog.close();else throw Error('Não foi possível aplicar. Tente novamente.');
+   }catch(e){status.textContent=e.message;}finally{busy=false;apply.disabled=false;}
+  };
+  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+  document.body.append(dialog);dialog.showModal();close.focus();
+ }
  function google244(wide){const name=$('title').value.trim();if(!name){autoStatus.textContent='Digite o nome do jogo primeiro.';return;}const q=name+' '+$('platform').value+(wide?' wallpaper 1920x1080':' box cover');window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q),'_blank','noopener,noreferrer');}
  $('google-cover244').onclick=()=>google244(false);$('google-wall244').onclick=()=>google244(true);
  for(const target of ['cover','wallpaper']){
  let url='',seq=0,original=null,processed=null;
  const status=$('paste-status-'+target),preview=$('paste-preview-'+target),zone=$('paste-zone-'+target),button=$('paste-button-'+target);
  async function pasteImage(blob,manual=null){if(!admin||saving)return;const current=++seq;try{status.textContent='Convertendo para PNG...';const file=await coverPNG244(blob,target==='cover'?'capa':'wallpaper',manual);if(current!==seq)return;const dt=new DataTransfer();dt.items.add(file);$(target+'-file').files=dt.files;original=blob;processed=$(target+'-file').files[0];$(target+'-url').value='';if(target==='wallpaper')$('wallpaper-remove').checked=false;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);preview.src=url;preview.hidden=false;preview.onclick=()=>preview243(preview,target==='wallpaper',button);status.textContent='Imagem PNG pronta para publicar.';}catch(e){status.textContent=e.message;}}
- if(target==='cover')$('crop-cover247').onclick=()=>{const selectedFile=$('cover-file').files[0];const file=selectedFile&&selectedFile===processed?original:selectedFile;if(!file){status.textContent='Cole ou escolha uma capa primeiro.';return;}const dialog=document.createElement('dialog');dialog.style.cssText='background:#131e2e;color:white;border:1px solid #38bdf8;border-radius:12px;max-width:90vw';const image=document.createElement('img');const src=URL.createObjectURL(file);image.src=src;image.style.cssText='display:block;max-height:45vh;max-width:75vw;margin:auto';dialog.append(image);const inputs=['Esquerda','Topo','Direita','Base'].map(label=>{const row=document.createElement('label');row.textContent=label+' (%) ';const input=document.createElement('input');input.type='range';input.min='0';input.max='20';input.step='.25';input.value='0';const value=document.createElement('span');value.textContent='0%';input.oninput=()=>{value.textContent=input.value+'%';const v=inputs.map(i=>i.value+'%');image.style.clipPath=`inset(${v[1]} ${v[2]} ${v[3]} ${v[0]})`;};row.append(input,value);row.style.display='block';dialog.append(row);return input;});for(const [label,apply] of [['Aplicar recorte',true],['Cancelar',false]]){const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=label;btn.onclick=()=>{if(apply)pasteImage(file,inputs.map(i=>Number(i.value)));dialog.close();};dialog.append(btn);}dialog.addEventListener('close',()=>{URL.revokeObjectURL(src);dialog.remove();});document.body.append(dialog);dialog.showModal();};
+ if(target==='cover')$('remove-bg25').onclick=async()=>{
+  if(!admin||saving)return;
+  const trigger=$('remove-bg25'),selectedFile=$('cover-file').files[0],revision=seq;
+  trigger.disabled=true;
+  try{
+   let current=selectedFile;
+   if(!current){
+    const remote=$('cover-url').value.trim()||(editing?.cover_path?db.storage.from('game-covers').getPublicUrl(editing.cover_path).data.publicUrl:editing?.cover_url);
+    if(!remote)throw Error('Cole ou escolha uma capa primeiro.');
+    const response=await fetch(remote,{credentials:'omit'});if(!response.ok)throw Error('Não foi possível carregar a capa. Envie o arquivo original.');
+    current=await response.blob();
+   }
+   if(revision!==seq||!admin)return;
+   const source=selectedFile&&selectedFile===processed&&original?original:current;
+   await removeBackground25(source,current,async file=>{
+    if(revision!==seq||!admin||saving)return false;
+    const dt=new DataTransfer();dt.items.add(file);$('cover-file').files=dt.files;original=source;processed=$('cover-file').files[0];$('cover-url').value='';seq++;
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);preview.src=url;preview.hidden=false;preview.onclick=()=>preview243(preview,false,button);
+    status.textContent='PNG com fundo transparente pronto para salvar. A capa mantém suas dimensões originais.';return true;
+   },trigger);
+  }catch(e){status.textContent=e.message||'Não foi possível abrir a imagem. Envie o arquivo original.';}finally{trigger.disabled=false;}
+ };
  $(target+'-file').addEventListener('change',()=>{
   seq++;original=null;processed=null;if(url)URL.revokeObjectURL(url);url='';
   const file=$(target+'-file').files[0];preview.hidden=!file;
