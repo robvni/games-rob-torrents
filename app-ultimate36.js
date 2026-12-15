@@ -55,6 +55,7 @@
  $('restore-info3221').onclick=()=>{if(info3221.value && info3221.value!==template3221()&&!confirm('Substituir as informações atuais pelo texto padrão da plataforma?'))return;info3221.value=template3221();auto3221=info3221.value;custom3221=false;};
  function resetInfo3221(){auto3221=template3221();custom3221=false;info3221.value=auto3221;}
 
+ async function png324(url,w,h,name){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sessão expirada');const r=await fetch('https://kejsfrupceybpgzdmkjn.supabase.co/functions/v1/games-rob-auto-post',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({image:url})});if(!r.ok)throw Error('Imagem indisponível ('+r.status+')');const img=await createImageBitmap(await r.blob());const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const scale=Math.min(w/img.width,h/img.height);ctx.drawImage(img,(w-img.width*scale)/2,(h-img.height*scale)/2,img.width*scale,img.height*scale);img.close();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob||blob.size>5*1024*1024)throw Error('PNG excede 5 MB');return new File([blob],name+'.png',{type:'image/png'});}
  const autoButton=$('auto-search324'), autoStatus=$('auto-status324'), autoResults=$('auto-results324');
  let autoSeq=0;
  const clearAuto=()=>{autoSeq++;autoResults.replaceChildren();autoStatus.textContent='';autoButton.disabled=false;};
@@ -67,7 +68,7 @@
  if(!admin)return;const name=$('title').value.trim();if(!name){autoStatus.textContent='Digite o nome do jogo primeiro.';return;}
  const seq=++autoSeq;autoButton.disabled=true;autoResults.replaceChildren();autoStatus.textContent='Consultando IGDB e SteamGridDB...';
  try{const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Entre novamente na conta ADMIN.');
- const {data,error}=await db.functions.invoke('games-rob-auto-post',{body:{name},headers:{Authorization:`Bearer ${session.access_token}`}});
+ const {data,error}=await db.functions.invoke('games-rob-auto-post',{body:{name,platform:$('platform').value},headers:{Authorization:`Bearer ${session.access_token}`}});
  if(seq!==autoSeq||!admin)return;if(error)throw Error('Falha na consulta: '+error.message);if(data?.error)throw Error(String(data.error));
  const games=list324(data?.games), grids=list324(data?.grids), heroes=list324(data?.heroes), imageGames=list324(data?.imageGames);
  if(!games.length&&!grids.length&&!heroes.length)throw Error('Nenhum resultado encontrado. Confira o nome do jogo.');
@@ -77,15 +78,15 @@
  if(!games.length)gameSelect.hidden=true;
  const panel=add('div','');const show=()=>{panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
  const platforms=(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean);
- const desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'');
+ let desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'');
  const coverChoices=[image324(g.cover,'cover_big')];const bannerChoices=[...list324(g.artworks).map(x=>image324(x,'1080p'))];
  const match=normalize(g.name||g.title||name);const imageMatch=imageGames.length===1&&normalize(imageGames[0]?.name)===match;
  if(imageMatch||(!imageGames.length&&games.length<=1)){coverChoices.push(...grids.map(x=>image324(x,'cover_big')));bannerChoices.push(...heroes.map(x=>image324(x,'1080p')));}
  const pick=(label,urls)=>{add('p',label,panel);const select=add('select','',panel);const empty=add('option','Manter campo atual',select);empty.value='';for(const [i,url] of [...new Set(urls.filter(Boolean))].entries()){const o=add('option','Imagem '+(i+1),select);o.value=url;}const img=add('img','',panel);img.alt=label;img.style.cssText='display:none;max-width:100%;max-height:220px;object-fit:contain;margin:8px 0';img.referrerPolicy='no-referrer';select.onchange=()=>{img.style.display=select.value?'block':'none';if(select.value)img.src=select.value;else img.removeAttribute('src');};if(select.options.length>1){select.selectedIndex=1;select.onchange();}return select;};
  const cover=pick('Capa vertical',coverChoices),banner=pick('Banner horizontal',bannerChoices);
- if(desc)add('p',desc,panel);if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
- const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';apply.onclick=()=>{if(!admin||seq!==autoSeq)return;if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
- if(cover.value){$('cover-file').value='';$('cover-url').value=cover.value;}if(banner.value){$('wallpaper-file').value='';$('wallpaper-remove').checked=false;$('wallpaper-url').value=banner.value;}if(desc)$('description').value=desc.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira as imagens, plataforma e idioma da descrição antes de publicar.';};};
+ const descBox=add('p',desc,panel); if(desc&&!g.description_pt&&!g.summary_pt){const tr=add('button','Traduzir para português',panel);tr.type='button';tr.className='btn ghost';tr.onclick=async()=>{try{if(!globalThis.Translator)throw Error('Tradução local indisponível neste navegador. Edite a descrição manualmente.');tr.disabled=true;const t=await Translator.create({sourceLanguage:'en',targetLanguage:'pt'});desc=await t.translate(desc);descBox.textContent=desc;t.destroy();}catch(e){autoStatus.textContent=e.message;}finally{tr.disabled=false;}};}if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
+ const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';apply.onclick=async()=>{if(!admin||seq!==autoSeq)return;if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
+ apply.disabled=true;autoStatus.textContent='Convertendo imagens para PNG...';try{const files=await Promise.all([cover.value?png324(cover.value,600,900,'capa'):null,banner.value?png324(banner.value,1920,1080,'banner'):null]);if(seq!==autoSeq||!admin)return;for(const [i,id,url] of [[0,'cover-file','cover-url'],[1,'wallpaper-file','wallpaper-url']]){if(files[i]){const dt=new DataTransfer();dt.items.add(files[i]);$(id).files=dt.files;$(url).value='';}}if(files[1])$('wallpaper-remove').checked=false;}catch(e){autoStatus.textContent='Não foi possível converter: '+e.message;return;}finally{apply.disabled=false;}if(desc)$('description').value=desc.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira as imagens, plataforma e idioma da descrição antes de publicar.';};};
  gameSelect.onchange=show;show();autoStatus.textContent='Consulta concluída. Escolha o resultado e confira as imagens. A descrição pode estar no idioma original da fonte.';
  }catch(e){if(seq===autoSeq)autoStatus.textContent=e.message||'Erro na consulta.';}finally{if(seq===autoSeq)autoButton.disabled=false;}
  };
