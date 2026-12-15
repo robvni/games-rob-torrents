@@ -68,8 +68,8 @@
  }
 
  function trim247(c){const ctx=c.getContext('2d',{willReadFrequently:true}),w=c.width,h=c.height,d=ctx.getImageData(0,0,w,h).data;let l=0,t=0,r=w,b=h;
- const neutral=(x,y)=>{const i=(y*w+x)*4,a=d[i],v=d[i+1],q=d[i+2];return d[i+3]<20||(Math.min(a,v,q)>135&&Math.max(a,v,q)-Math.min(a,v,q)<28);};
- const edge=(vertical,k)=>{let n=0,total=0;const a=vertical?t:l,z=vertical?b:r;for(let i=a+Math.floor((z-a)*.03);i<z-Math.floor((z-a)*.03);i++){total++;if(neutral(vertical?k:i,vertical?i:k))n++;}return total&&n/total>.91;};
+ const neutral=(x,y)=>{const i=(y*w+x)*4,a=d[i],v=d[i+1],q=d[i+2];return d[i+3]<20||(Math.min(a,v,q)>=252&&Math.max(a,v,q)-Math.min(a,v,q)<=3);};
+ const edge=(vertical,k)=>{let n=0,total=0;const a=vertical?t:l,z=vertical?b:r;for(let i=a+Math.floor((z-a)*.03);i<z-Math.floor((z-a)*.03);i++){total++;if(neutral(vertical?k:i,vertical?i:k))n++;}return total&&n/total>.995;};
  for(let pass=0;pass<2;pass++){while(l<w*.09&&edge(true,l))l++;while(r>w*.91&&edge(true,r-1))r--;while(t<h*.09&&edge(false,t))t++;while(b>h*.91&&edge(false,b-1))b--;}
  if(l||t||r<w||b<h){const out=document.createElement('canvas');out.width=r-l;out.height=b-t;out.getContext('2d').drawImage(c,l,t,r-l,b-t,0,0,r-l,b-t);return out;}return c;}
  async function coverPNG244(blob,name='capa',manual=null){const img=await createImageBitmap(blob);try{let c=document.createElement('canvas');const scale=Math.min(1,2400/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);if(name==='capa'){if(manual){const [l,t,r,b]=manual.map((v,i)=>Math.round(v*(i%2?c.height:c.width)/100));const out=document.createElement('canvas');out.width=c.width-l-r;out.height=c.height-t-b;out.getContext('2d').drawImage(c,l,t,out.width,out.height,0,0,out.width,out.height);c=out;}else c=trim247(c);}const png=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!png||png.size>5*1024*1024)throw Error('PNG excede 5 MB. Escolha uma imagem menor.');return new File([png],name+'.png',{type:'image/png'});}finally{img.close();}}
