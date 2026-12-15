@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="estatisticas-30.css?v=3.0">
 <link rel="stylesheet" href="perfil-311.css?v=3.1.1"><link rel="stylesheet" href="elite-33.css?v=3.3"><link rel="stylesheet" href="community-34.css?v=3.4"><link rel="stylesheet" href="xbox-341.css?v=3.4.2"><link rel="stylesheet" href="details-35.css?v=3.5"><link rel="stylesheet" href="ultimate-36.css?v=3.6.2"><link rel="stylesheet" href="card-371.css?v=3.7.1"><link rel="stylesheet" href="banners-372.css?v=3.7.4"><style> .lb372 .lb-body372{display:grid;gap:14px} .lb372 .lb-body372 label{margin:0} .lb372 .lb-body372 select:not([hidden]){border-radius:22px;width:100%;min-height:40px} .lb372 .lb-body372 [hidden]{display:none!important} .lb372 .lb-preview{height:180px;min-height:180px;border-radius:12px} .lb372 .lb-save{width:100%;min-height:46px;border-radius:8px} </style><link rel="stylesheet" href="achievements-3711.css?v=3.7.12">
 <link rel="stylesheet" href="trophies-3712.css?v=3.7.15"><style id="cover-standard-37161">
-/* Capas completas, sem recorte ou deformacao; somente no catalogo. */
+/* Capas completas, sem recorte ou deformacao. */
 #catalog .torrent-card > img.cover,
 #catalog .torrent-card > .cover-placeholder {
   width: 100%;
@@ -20,8 +20,14 @@
 }
 #catalog .torrent-card > img.cover {
   object-fit: contain !important;
-  object-position: center;
+  object-position: center !important;
+  border-radius: 0 !important;
   display: block;
+}
+.detail-art35 > img {
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 0 !important;
 }
 </style>
 <style>
@@ -69,7 +75,7 @@
       <div>
         <label>Plataforma<select id="platform" required><option value="PS2">PS2</option><option value="PS3">PS3</option><option value="PS4">PS4</option><option value="PS5">PS5</option><option value="Nintendo Switch">Nintendo Switch</option><option value="Nintendo Switch 2">Nintendo Switch 2</option><option value="Xbox 360">Xbox 360</option></select></label>
       </div>
-      <label>Imagem da capa<input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp"></label><div style="display:grid;gap:8px"><button type="button" class="btn ghost" style="border:1px solid #38bdf8" id="paste-button-cover">Colar capa vertical (Ctrl + V)</button><div id="paste-zone-cover" tabindex="0" style="padding:12px;border:1px dashed #45617b;border-radius:8px">Clique aqui e pressione Ctrl + V para colar capa vertical.</div><button type="button" class="btn ghost" id="crop-cover247">Ajustar recorte da capa</button><p id="paste-status-cover" role="status"></p><img id="paste-preview-cover" hidden alt="Prévia: capa vertical" style="max-width:100%;width:180px;max-height:220px;object-fit:contain;cursor:zoom-in"></div><label>Ou URL da capa (opcional)<input id="cover-url" type="url" placeholder="https://..."></label>
+      <label>Imagem da capa<input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp"></label><div style="display:grid;gap:8px"><button type="button" class="btn ghost" style="border:1px solid #38bdf8" id="paste-button-cover">Colar capa vertical (Ctrl + V)</button><div id="paste-zone-cover" tabindex="0" style="padding:12px;border:1px dashed #45617b;border-radius:8px">Clique aqui e pressione Ctrl + V para colar capa vertical.</div><button type="button" class="btn ghost" id="crop-cover247">Ajustar recorte manual (opcional)</button><p id="paste-status-cover" role="status"></p><img id="paste-preview-cover" hidden alt="Prévia: capa vertical" style="max-width:100%;width:180px;max-height:220px;object-fit:contain;cursor:zoom-in"></div><label>Ou URL da capa (opcional)<input id="cover-url" type="url" placeholder="https://..."></label>
       <label>Wallpaper horizontal (opcional, JPG/PNG/WEBP até 5 MB)<input id="wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp"></label><div style="display:grid;gap:8px"><button type="button" class="btn ghost" style="border:1px solid #38bdf8" id="paste-button-wallpaper">Colar banner horizontal (Ctrl + V)</button><div id="paste-zone-wallpaper" tabindex="0" style="padding:12px;border:1px dashed #45617b;border-radius:8px">Clique aqui e pressione Ctrl + V para colar banner horizontal.</div><p id="paste-status-wallpaper" role="status"></p><img id="paste-preview-wallpaper" hidden alt="Prévia: banner horizontal" style="max-width:100%;width:400px;max-height:220px;object-fit:contain;cursor:zoom-in"></div>
       <label>Ou URL HTTPS do wallpaper<input id="wallpaper-url" type="url" placeholder="https://..."></label>
       <label><input id="wallpaper-remove" type="checkbox"> Remover wallpaper atual</label>
@@ -94,32 +100,10 @@
     <div class="two"><button class="btn primary" type="submit">Entrar</button><button class="btn secondary" type="button" id="signup">Criar conta</button></div><p id="auth-status" class="status"></p>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.24.8"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.24.9"></script>
 <script src="personagens.js?v=3.7.8" defer></script>
 <script src="audio-283.js?v=2.8.3" defer></script>
 <script src="novidades-29.js?v=2.9" defer></script>
 <script src="fundo-292.js?v=2.9.2" defer></script>
 <script src="estatisticas-30.js?v=3.0" defer></script>
-<script src="perfil-card372.js?v=3.7.15" defer></script><script src="elite-33.js?v=3.3" defer></script><script src="community-34.js?v=3.7.5" defer></script><script src="ultimate-36.js?v=3.7.13" defer></script><script>
-(() => {
- const catalog=document.getElementById('catalog'); if(!catalog)return;
- const seen=new WeakMap();
- function adjust(img){
-  const src=img.currentSrc||img.src;if(!img.naturalWidth||seen.get(img)===src)return;seen.set(img,src);
-  const card=img.closest('.torrent-card'); const title=card?.querySelector('h3')?.textContent.trim().toLowerCase();
-  const probe=new Image();probe.crossOrigin='anonymous';
-  probe.onload=()=>{if(!img.isConnected||(img.currentSrc||img.src)!==src)return;
-   try{const c=document.createElement('canvas');const scale=Math.min(1,512/Math.max(probe.width,probe.height));c.width=Math.max(1,Math.round(probe.width*scale));c.height=Math.max(1,Math.round(probe.height*scale));const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(probe,0,0,c.width,c.height);const {width:w,height:h}=c,d=ctx.getImageData(0,0,w,h).data;
-   const pixel=(x,y)=>Array.from(d.subarray((y*w+x)*4,(y*w+x)*4+4));const bg=pixel(0,0);const match=(p)=>p[3]<20||(bg[3]>240&&p[3]>240&&Math.max(...p.slice(0,3).map((v,i)=>Math.abs(v-bg[i])))<18);
-   if(![pixel(w-1,0),pixel(0,h-1),pixel(w-1,h-1)].every(match))return;
-   let l=w,r=-1,t=h,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!match(pixel(x,y))){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}}
-   if(r<l||b<t)return;let cw=r-l+1,ch=b-t+1;if(cw<w*.35||ch<h*.35||cw/ch<.45||cw/ch>1.1)return;if(cw>w*.94&&ch>h*.94)return;
-   const out=document.createElement('canvas');const k=1/scale;out.width=Math.round(cw*k);out.height=Math.round(ch*k);out.getContext('2d').drawImage(probe,l*k,t*k,cw*k,ch*k,0,0,out.width,out.height);const url=out.toDataURL('image/png');seen.set(img,url);img.src=url;
-   }catch(e){fallback();}};
-  function fallback(){ /* Keep original when pixels cannot be read. */ }
-  probe.onerror=fallback;probe.src=src;
- }
- catalog.addEventListener('load',e=>{if(e.target.matches('img.cover'))adjust(e.target)},true);
- new MutationObserver(()=>catalog.querySelectorAll('img.cover').forEach(adjust)).observe(catalog,{childList:true,subtree:true});catalog.querySelectorAll('img.cover').forEach(adjust);
-})();
-</script></body></html>
+<script src="perfil-card372.js?v=3.7.15" defer></script><script src="elite-33.js?v=3.3" defer></script><script src="community-34.js?v=3.7.5" defer></script><script src="ultimate-36.js?v=3.7.13" defer></script></body></html>
