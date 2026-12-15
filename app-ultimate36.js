@@ -103,7 +103,6 @@
  $('restore-info3221').onclick=()=>{if(info3221.value && info3221.value!==template3221()&&!confirm('Substituir as informações atuais pelo texto padrão da plataforma?'))return;info3221.value=template3221();auto3221=info3221.value;custom3221=false;};
  function resetInfo3221(){auto3221=template3221();custom3221=false;info3221.value=auto3221;}
 
- async function png324(url,w,h,name){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sessão expirada');const r=await fetch('https://kejsfrupceybpgzdmkjn.supabase.co/functions/v1/games-rob-auto-post',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({image:url})});if(!r.ok)throw Error('Imagem indisponível ('+r.status+')');const source=await r.blob();if(name==='capa')return coverPNG244(source,name);const img=await createImageBitmap(source);const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const scale=Math.min(w/img.width,h/img.height);ctx.drawImage(img,(w-img.width*scale)/2,(h-img.height*scale)/2,img.width*scale,img.height*scale);img.close();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob||blob.size>5*1024*1024)throw Error('PNG excede 5 MB');return new File([blob],name+'.png',{type:'image/png'});}
  const autoButton=$('auto-search324'), autoStatus=$('auto-status324'), autoResults=$('auto-results324');
  let autoSeq=0;
  function preview243(source,wide,trigger){
@@ -269,47 +268,69 @@
  }
  const clearAuto=()=>{autoSeq++;autoResults.replaceChildren();autoStatus.textContent='';autoButton.disabled=false;};
  form321.addEventListener('reset',clearAuto);$('title').addEventListener('input',clearAuto);$('platform').addEventListener('change',clearAuto);
- const https324=v=>{try{const u=new URL(typeof v==='string'?v.startsWith('//')?'https:'+v:v:'');return u.protocol==='https:'?u.href:'';}catch{return '';}};
- const image324=(v,size)=>https324(v?.url||v?.image_url||v)|| (v?.image_id&&/^[a-z0-9]+$/i.test(v.image_id)?`https://images.igdb.com/igdb/image/upload/t_${size}/${v.image_id}.jpg`:'');
  const list324=v=>Array.isArray(v)?v:Array.isArray(v?.data)?v.data:[];
  function platformName324(p){const n=normalize(typeof p==='string'?p:p?.abbreviation||p?.name);return ({'ps2':'PS2','playstation 2':'PS2','ps3':'PS3','playstation 3':'PS3','ps4':'PS4','playstation 4':'PS4','ps5':'PS5','playstation 5':'PS5','switch':'Nintendo Switch','nintendo switch':'Nintendo Switch','switch 2':'Nintendo Switch 2','nintendo switch 2':'Nintendo Switch 2','xbox360':'Xbox 360','xbox 360':'Xbox 360'})[n];}
+ // Busca exclusivamente os dados textuais; não seleciona nem importa imagens.
+ function shortDescription27(value){
+  const text=String(value||'').trim();if(text.length<=600)return text;
+  const part=text.slice(0,599);const i=part.lastIndexOf(' ');
+  return (i>540?part.slice(0,i):part).trimEnd()+'…';
+ }
  autoButton.onclick=async()=>{
- if(!admin)return;const name=$('title').value.trim();if(!name){autoStatus.textContent='Digite o nome do jogo primeiro.';return;}
- const seq=++autoSeq;autoButton.disabled=true;autoResults.replaceChildren();autoStatus.textContent='Consultando IGDB e SteamGridDB...';
- try{const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Entre novamente na conta ADMIN.');
- const {data,error}=await db.functions.invoke('games-rob-auto-post',{body:{name,platform:$('platform').value},headers:{Authorization:`Bearer ${session.access_token}`}});
- if(seq!==autoSeq||!admin)return;if(error)throw Error('Falha na consulta: '+error.message);if(data?.error)throw Error(String(data.error));
- const games=list324(data?.games), grids=list324(data?.grids), heroes=list324(data?.heroes), imageGames=list324(data?.imageGames);
- if(!games.length&&!grids.length&&!heroes.length)throw Error('Nenhum resultado encontrado. Confira o nome do jogo.');
- const add=(tag,txt,parent=autoResults)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
- const gameSelect=add('select','');gameSelect.setAttribute('aria-label','Jogo encontrado');
- for(const [i,g] of games.entries()){const opt=add('option',g.name||g.title||'Resultado '+(i+1),gameSelect);opt.value=String(i);}
- if(!games.length)gameSelect.hidden=true;
- const panel=add('div','');let revision=0;
- const show=()=>{const rev=++revision;panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
- const active=()=>seq===autoSeq&&rev===revision&&admin;
- const platforms=(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean);
- let desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'');
- const coverChoices=[image324(g.cover,'cover_big')];const bannerChoices=[...list324(g.artworks).map(x=>image324(x,'1080p'))];
- const match=normalize(g.name||g.title||name);const imageMatch=imageGames.length===1&&normalize(imageGames[0]?.name)===match;
- if(imageMatch){coverChoices.push(...grids.map(x=>image324(x,'cover_big')));bannerChoices.push(...heroes.map(x=>image324(x,'1080p')));}
- const pick=(label,urls,wide)=>{add('p',label,panel);const grid=add('div','',panel);grid.className='auto-grid242 '+(wide?'wide':'');const state={value:'',pending:0};const buttons=[];let manual=false;
- const choose=(button,url)=>{state.value=url;for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));};
- const keep=add('button','Manter atual',grid);keep.type='button';buttons.push(keep);keep.onclick=()=>{manual=true;choose(keep,'');};choose(keep,'');
- const candidates=[...new Set(urls.filter(Boolean))];const valid=new Map();
- for(const [i,url] of candidates.entries()){const button=add('button','',grid);button.type='button';button.hidden=true;buttons.push(button);button.setAttribute('aria-pressed','false');const img=add('img','',button);img.alt=label+' '+(i+1);img.referrerPolicy='no-referrer';const cap=add('span',i===0&&!wide&&g.cover?'IGDB • capa principal':'Imagem '+(i+1),button);state.pending++;
- img.onload=()=>{state.pending--;if(!active())return;const ratio=img.naturalWidth/img.naturalHeight;if(wide?ratio<1.5:ratio>0.85||ratio<0.45){button.remove();return;}button.hidden=false;cap.textContent+=' • '+img.naturalWidth+'×'+img.naturalHeight;valid.set(i,button);if(!manual){const first=Math.min(...valid.keys());choose(valid.get(first),candidates[first]);}};img.onerror=()=>{state.pending--;button.remove();};button.onclick=()=>{manual=true;choose(button,url);preview243(img,wide,button);};img.src=url;}
- return state;};
- const cover=pick('Capas verticais — escolha uma',coverChoices,false),banner=pick('Banners horizontais — escolha um',bannerChoices,true);
- const descBox=add('textarea','',panel);descBox.value=desc;descBox.rows=5;descBox.maxLength=600;descBox.setAttribute('aria-label','Descrição editável');const translation=add('p','',panel);let translating=false;let edited=false;descBox.oninput=()=>{edited=true;};
- if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
- const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';
- const translate=async()=>{if(translating||!active())return;translating=true;apply.disabled=true;translation.textContent='Traduzindo automaticamente…';let t;try{if(!globalThis.Translator)throw Error('Navegador sem tradução local');t=await Translator.create({sourceLanguage:'en',targetLanguage:'pt'});let result=await t.translate(desc);if(active()&&!edited){result=result.replace(/\bvolumétrica aventura 3D\b/gi,'aventura 3D pelo mundo').replace(/\baumentar o dirigível\b/gi,'abastecer a nave');descBox.value=result;translation.textContent='Traduzido para português. Revise antes de publicar.';}}catch(e){if(active())translation.textContent='Tradução automática indisponível. Edite o texto ou tente novamente.';}finally{t?.destroy();translating=false;if(active())apply.disabled=false;}};
- if(desc&&!g.description_pt&&!g.summary_pt){const retry=add('button','Tentar tradução novamente',panel);retry.type='button';retry.className='btn ghost';retry.onclick=()=>{edited=false;translate();};translate();}
- apply.onclick=async()=>{if(!active()||translating)return;if(cover.pending||banner.pending){autoStatus.textContent='Aguarde o carregamento das miniaturas.';return;}if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
- apply.disabled=true;autoStatus.textContent='Convertendo imagens para PNG...';try{const files=await Promise.all([cover.value?png324(cover.value,600,900,'capa'):null,banner.value?png324(banner.value,1920,1080,'banner'):null]);if(!active())return;for(const [i,id,url] of [[0,'cover-file','cover-url'],[1,'wallpaper-file','wallpaper-url']]){if(files[i]){const dt=new DataTransfer();dt.items.add(files[i]);$(id).files=dt.files;$(url).value='';$(id).dispatchEvent(new Event('change'));}}if(files[1])$('wallpaper-remove').checked=false;if(descBox.value)$('description').value=descBox.value.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira antes de publicar.';}catch(e){if(active())autoStatus.textContent='Não foi possível converter: '+e.message;}finally{apply.disabled=false;}};};
- gameSelect.onchange=show;show();autoStatus.textContent='Consulta concluída. Escolha o jogo e as miniaturas.';
- }catch(e){if(seq===autoSeq)autoStatus.textContent=e.message||'Erro na consulta.';}finally{if(seq===autoSeq)autoButton.disabled=false;}
+  if(!admin)return;const name=$('title').value.trim();
+  if(!name){autoStatus.textContent='Digite o nome do jogo primeiro.';return;}
+  const seq=++autoSeq;autoButton.disabled=true;autoResults.replaceChildren();autoStatus.textContent='Buscando informações do jogo...';
+  try{
+   const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Entre novamente na conta ADMIN.');
+   const {data,error}=await db.functions.invoke('games-rob-auto-post',{body:{name,platform:$('platform').value,informationOnly:true},headers:{Authorization:`Bearer ${session.access_token}`}});
+   if(seq!==autoSeq||!admin)return;if(error)throw Error('Falha na consulta: '+error.message);
+   const games=list324(data?.games);
+   if(!games.length)throw Error(data?.error?String(data.error):'Nenhum jogo encontrado. Confira o nome e a plataforma.');
+   const add=(tag,txt,parent=autoResults)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
+   const gameSelect=add('select','');gameSelect.setAttribute('aria-label','Jogo encontrado');
+   for(const [i,g] of games.entries()){
+    const platforms=(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean);
+    const opt=add('option',(g.name||g.title||'Resultado '+(i+1))+(platforms.length?' • '+platforms.join(', '):''),gameSelect);opt.value=String(i);
+   }
+   const exact=games.findIndex(g=>normalize(g.name||g.title)===normalize(name)&&(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).includes($('platform').value));
+   const exactName=games.findIndex(g=>normalize(g.name||g.title)===normalize(name));
+   gameSelect.value=String(exact>=0?exact:exactName>=0?exactName:0);
+   const panel=add('div','');let revision=0;
+   const show=()=>{
+    const rev=++revision;panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
+    const active=()=>seq===autoSeq&&rev===revision&&admin;
+    const desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'').trim();
+    const platforms=[...new Set((Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean))];
+    if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
+    const descBox=add('textarea','',panel);descBox.value=shortDescription27(desc);descBox.rows=6;descBox.maxLength=600;descBox.setAttribute('aria-label','Descrição editável');
+    const translation=add('p',desc?'':'Descrição não encontrada. Você pode preenchê-la manualmente.',panel);translation.setAttribute('role','status');
+    let translating=false,edited=false;descBox.oninput=()=>{edited=true;};
+    const apply=add('button','Usar descrição do jogo',panel);apply.type='button';apply.className='btn primary';
+    const translate=async()=>{
+     if(translating||!active()||!desc)return;
+     translating=true;apply.disabled=true;translation.textContent='Traduzindo automaticamente…';let t;
+     try{
+      if(!globalThis.Translator)throw Error('Navegador sem tradução local');
+      t=await Translator.create({sourceLanguage:'en',targetLanguage:'pt'});
+      const result=await t.translate(desc);
+      if(active()&&!edited){descBox.value=shortDescription27(result);translation.textContent='Traduzido para português. Revise, se necessário.';}
+     }catch(e){if(active())translation.textContent='Tradução automática indisponível. Edite o texto ou tente novamente.';}
+     finally{try{t?.destroy();}catch{}translating=false;if(active())apply.disabled=false;}
+    };
+    if(desc&&!g.description_pt&&!g.summary_pt){const retry=add('button','Tentar tradução novamente',panel);retry.type='button';retry.className='btn ghost';retry.onclick=()=>{if(translating)return;if(edited&&!confirm('Substituir a descrição editada pela tradução?'))return;edited=false;translate();};translate();}
+    apply.onclick=()=>{
+     if(!active()||translating)return;
+     const description=shortDescription27(descBox.value);
+     if(!description){autoStatus.textContent='Escreva uma descrição antes de aplicar.';return;}
+     const old=$('description').value.trim();
+     if(old&&old!==description&&!confirm('Substituir a descrição atual do jogo?'))return;
+     $('description').value=description;
+     autoStatus.textContent='Descrição preenchida. Capas, banners e demais campos permaneceram como estavam.';
+    };
+   };
+   gameSelect.onchange=show;show();autoStatus.textContent='Escolha o jogo e confira a descrição.';
+  }catch(e){if(seq===autoSeq)autoStatus.textContent=e.message||'Erro na consulta.';}
+  finally{if(seq===autoSeq)autoButton.disabled=false;}
  };
 
  function cleanInfo3222(value){return String(value||'').replace(/\[([^\]\n]+)\]\((?:https?:\/\/|www\.)[^\s)]+\)/gi,'$1').replace(/\s*\((?:https?:\/\/|www\.)[^\s)]+\)/gi,'').replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').replace(/[ \t]+(?=\n|$)/g,'').replace(/:[ \t]*(?=\n|$)/g,':').replace(/(^[ \t]*- [^\n:]+):(?=\n|$)/gm,'$1').trim();}
