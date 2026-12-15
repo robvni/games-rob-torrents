@@ -59,7 +59,7 @@
  const autoButton=$('auto-search324'), autoStatus=$('auto-status324'), autoResults=$('auto-results324');
  let autoSeq=0;
  const clearAuto=()=>{autoSeq++;autoResults.replaceChildren();autoStatus.textContent='';autoButton.disabled=false;};
- form321.addEventListener('reset',clearAuto);$('title').addEventListener('input',clearAuto);
+ form321.addEventListener('reset',clearAuto);$('title').addEventListener('input',clearAuto);$('platform').addEventListener('change',clearAuto);
  const https324=v=>{try{const u=new URL(typeof v==='string'?v.startsWith('//')?'https:'+v:v:'');return u.protocol==='https:'?u.href:'';}catch{return '';}};
  const image324=(v,size)=>https324(v?.url||v?.image_url||v)|| (v?.image_id&&/^[a-z0-9]+$/i.test(v.image_id)?`https://images.igdb.com/igdb/image/upload/t_${size}/${v.image_id}.jpg`:'');
  const list324=v=>Array.isArray(v)?v:Array.isArray(v?.data)?v.data:[];
@@ -76,18 +76,30 @@
  const gameSelect=add('select','');gameSelect.setAttribute('aria-label','Jogo encontrado');
  for(const [i,g] of games.entries()){const opt=add('option',g.name||g.title||'Resultado '+(i+1),gameSelect);opt.value=String(i);}
  if(!games.length)gameSelect.hidden=true;
- const panel=add('div','');const show=()=>{panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
+ const panel=add('div','');let revision=0;
+ const show=()=>{const rev=++revision;panel.replaceChildren();const g=games[Number(gameSelect.value)]||{};
+ const active=()=>seq===autoSeq&&rev===revision&&admin;
  const platforms=(Array.isArray(g.platforms)?g.platforms:[]).map(platformName324).filter(Boolean);
  let desc=String(g.description_pt||g.summary_pt||g.description||g.summary||'');
  const coverChoices=[image324(g.cover,'cover_big')];const bannerChoices=[...list324(g.artworks).map(x=>image324(x,'1080p'))];
  const match=normalize(g.name||g.title||name);const imageMatch=imageGames.length===1&&normalize(imageGames[0]?.name)===match;
- if(imageMatch||(!imageGames.length&&games.length<=1)){coverChoices.push(...grids.map(x=>image324(x,'cover_big')));bannerChoices.push(...heroes.map(x=>image324(x,'1080p')));}
- const pick=(label,urls)=>{add('p',label,panel);const select=add('select','',panel);const empty=add('option','Manter campo atual',select);empty.value='';for(const [i,url] of [...new Set(urls.filter(Boolean))].entries()){const o=add('option','Imagem '+(i+1),select);o.value=url;}const img=add('img','',panel);img.alt=label;img.style.cssText='display:none;max-width:100%;max-height:220px;object-fit:contain;margin:8px 0';img.referrerPolicy='no-referrer';select.onchange=()=>{img.style.display=select.value?'block':'none';if(select.value)img.src=select.value;else img.removeAttribute('src');};if(select.options.length>1){select.selectedIndex=1;select.onchange();}return select;};
- const cover=pick('Capa vertical',coverChoices),banner=pick('Banner horizontal',bannerChoices);
- const descBox=add('p',desc,panel); if(desc&&!g.description_pt&&!g.summary_pt){const tr=add('button','Traduzir para português',panel);tr.type='button';tr.className='btn ghost';tr.onclick=async()=>{try{if(!globalThis.Translator)throw Error('Tradução local indisponível neste navegador. Edite a descrição manualmente.');tr.disabled=true;const t=await Translator.create({sourceLanguage:'en',targetLanguage:'pt'});desc=await t.translate(desc);descBox.textContent=desc;t.destroy();}catch(e){autoStatus.textContent=e.message;}finally{tr.disabled=false;}};}if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
- const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';apply.onclick=async()=>{if(!admin||seq!==autoSeq)return;if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
- apply.disabled=true;autoStatus.textContent='Convertendo imagens para PNG...';try{const files=await Promise.all([cover.value?png324(cover.value,600,900,'capa'):null,banner.value?png324(banner.value,1920,1080,'banner'):null]);if(seq!==autoSeq||!admin)return;for(const [i,id,url] of [[0,'cover-file','cover-url'],[1,'wallpaper-file','wallpaper-url']]){if(files[i]){const dt=new DataTransfer();dt.items.add(files[i]);$(id).files=dt.files;$(url).value='';}}if(files[1])$('wallpaper-remove').checked=false;}catch(e){autoStatus.textContent='Não foi possível converter: '+e.message;return;}finally{apply.disabled=false;}if(desc)$('description').value=desc.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira as imagens, plataforma e idioma da descrição antes de publicar.';};};
- gameSelect.onchange=show;show();autoStatus.textContent='Consulta concluída. Escolha o resultado e confira as imagens. A descrição pode estar no idioma original da fonte.';
+ if(imageMatch){coverChoices.push(...grids.map(x=>image324(x,'cover_big')));bannerChoices.push(...heroes.map(x=>image324(x,'1080p')));}
+ const pick=(label,urls,wide)=>{add('p',label,panel);const grid=add('div','',panel);grid.className='auto-grid242 '+(wide?'wide':'');const state={value:'',pending:0};const buttons=[];let manual=false;
+ const choose=(button,url)=>{state.value=url;for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));};
+ const keep=add('button','Manter atual',grid);keep.type='button';buttons.push(keep);keep.onclick=()=>{manual=true;choose(keep,'');};choose(keep,'');
+ const candidates=[...new Set(urls.filter(Boolean))];const valid=new Map();
+ for(const [i,url] of candidates.entries()){const button=add('button','',grid);button.type='button';button.hidden=true;buttons.push(button);button.setAttribute('aria-pressed','false');const img=add('img','',button);img.alt=label+' '+(i+1);img.referrerPolicy='no-referrer';const cap=add('span',i===0&&!wide&&g.cover?'IGDB • capa principal':'Imagem '+(i+1),button);state.pending++;
+ img.onload=()=>{state.pending--;if(!active())return;const ratio=img.naturalWidth/img.naturalHeight;if(wide?ratio<1.5:ratio>0.85||ratio<0.45){button.remove();return;}button.hidden=false;cap.textContent+=' • '+img.naturalWidth+'×'+img.naturalHeight;valid.set(i,button);if(!manual){const first=Math.min(...valid.keys());choose(valid.get(first),candidates[first]);}};img.onerror=()=>{state.pending--;button.remove();};button.onclick=()=>{manual=true;choose(button,url);};img.src=url;}
+ return state;};
+ const cover=pick('Capas verticais — escolha uma',coverChoices,false),banner=pick('Banners horizontais — escolha um',bannerChoices,true);
+ const descBox=add('textarea','',panel);descBox.value=desc;descBox.rows=5;descBox.maxLength=600;descBox.setAttribute('aria-label','Descrição editável');const translation=add('p','',panel);let translating=false;let edited=false;descBox.oninput=()=>{edited=true;};
+ if(platforms.length)add('p','Plataformas encontradas: '+platforms.join(', '),panel);
+ const apply=add('button','Aplicar informações selecionadas',panel);apply.type='button';apply.className='btn primary';
+ const translate=async()=>{if(translating||!active())return;translating=true;apply.disabled=true;translation.textContent='Traduzindo automaticamente…';let t;try{if(!globalThis.Translator)throw Error('Navegador sem tradução local');t=await Translator.create({sourceLanguage:'en',targetLanguage:'pt'});let result=await t.translate(desc);if(active()&&!edited){result=result.replace(/\bvolumétrica aventura 3D\b/gi,'aventura 3D pelo mundo').replace(/\baumentar o dirigível\b/gi,'abastecer a nave');descBox.value=result;translation.textContent='Traduzido para português. Revise antes de publicar.';}}catch(e){if(active())translation.textContent='Tradução automática indisponível. Edite o texto ou tente novamente.';}finally{t?.destroy();translating=false;if(active())apply.disabled=false;}};
+ if(desc&&!g.description_pt&&!g.summary_pt){const retry=add('button','Tentar tradução novamente',panel);retry.type='button';retry.className='btn ghost';retry.onclick=()=>{edited=false;translate();};translate();}
+ apply.onclick=async()=>{if(!active()||translating)return;if(cover.pending||banner.pending){autoStatus.textContent='Aguarde o carregamento das miniaturas.';return;}if(!confirm('Preencher os campos selecionados? Nenhum jogo será publicado.'))return;
+ apply.disabled=true;autoStatus.textContent='Convertendo imagens para PNG...';try{const files=await Promise.all([cover.value?png324(cover.value,600,900,'capa'):null,banner.value?png324(banner.value,1920,1080,'banner'):null]);if(!active())return;for(const [i,id,url] of [[0,'cover-file','cover-url'],[1,'wallpaper-file','wallpaper-url']]){if(files[i]){const dt=new DataTransfer();dt.items.add(files[i]);$(id).files=dt.files;$(url).value='';}}if(files[1])$('wallpaper-remove').checked=false;if(descBox.value)$('description').value=descBox.value.slice(0,600);if(platforms.length===1){$('platform').value=platforms[0];$('platform').dispatchEvent(new Event('change'));}autoStatus.textContent='Informações preenchidas. Confira antes de publicar.';}catch(e){if(active())autoStatus.textContent='Não foi possível converter: '+e.message;}finally{apply.disabled=false;}};};
+ gameSelect.onchange=show;show();autoStatus.textContent='Consulta concluída. Escolha o jogo e as miniaturas.';
  }catch(e){if(seq===autoSeq)autoStatus.textContent=e.message||'Erro na consulta.';}finally{if(seq===autoSeq)autoButton.disabled=false;}
  };
 
