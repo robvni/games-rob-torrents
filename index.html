@@ -65,7 +65,7 @@
       <label>Nome do jogo<input id="title" required maxlength="100" placeholder="Ex.: Gran Turismo 4"></label>
       <div id="auto-post324" style="padding:12px;border:1px solid #29435a;border-radius:12px">
 <button type="button" class="btn ghost" id="auto-search324">Buscar informações automaticamente</button>
-<p id="auto-status324" role="status" style="white-space:pre-wrap"></p><div id="auto-results324"></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><button type="button" class="btn ghost" id="google-cover244">Buscar capas no Google</button><button type="button" class="btn ghost" id="google-wall244">Buscar wallpapers no Google</button></div><p id="auto-status324" role="status" style="white-space:pre-wrap"></p><div id="auto-results324"></div></div>
       <div>
         <label>Plataforma<select id="platform" required><option value="PS2">PS2</option><option value="PS3">PS3</option><option value="PS4">PS4</option><option value="PS5">PS5</option><option value="Nintendo Switch">Nintendo Switch</option><option value="Nintendo Switch 2">Nintendo Switch 2</option><option value="Xbox 360">Xbox 360</option></select></label>
       </div>
@@ -73,7 +73,7 @@
       <label>Wallpaper horizontal (opcional, JPG/PNG/WEBP até 5 MB)<input id="wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <label>Ou URL HTTPS do wallpaper<input id="wallpaper-url" type="url" placeholder="https://..."></label>
       <label><input id="wallpaper-remove" type="checkbox"> Remover wallpaper atual</label>
-      <label>Ou URL da capa (opcional)<input id="cover-url" type="url" placeholder="https://..."></label>
+      <div id="paste244" style="display:grid;gap:8px"><label>Colar imagem como<select id="paste-target244"><option value="cover">Capa PNG</option><option value="wallpaper">Wallpaper PNG</option></select></label><button type="button" class="btn ghost" id="paste-button244">Colar imagem (Ctrl + V)</button><div id="paste-zone244" tabindex="0" style="padding:12px;border:1px dashed #45617b;border-radius:8px">Clique aqui e pressione Ctrl + V após copiar uma imagem.</div><p id="paste-status244" role="status"></p><img id="paste-preview244" hidden alt="Prévia da imagem colada" style="max-width:220px;max-height:180px;object-fit:contain;cursor:zoom-in"></div><label>Ou URL da capa (opcional)<input id="cover-url" type="url" placeholder="https://..."></label>
       <label>Descrição<textarea id="description" rows="3" maxlength="600" placeholder="Descrição do jogo e informações relevantes"></textarea></label>
       <label>Informações adicionais (opcional — região, versão, tamanho, idioma e instruções)<textarea id="details" rows="5" maxlength="2000" placeholder="Tamanho: 8 GB&#10;Idioma: Português&#10;Versão: 1.0&#10;Outras informações..."></textarea></label><button type="button" class="btn ghost" id="restore-info3221">Usar texto padrão da plataforma</button>
       <label>Nome do download 1 (opcional)<input id="magnet-name" maxlength="180" placeholder="Nome do jogo / versão / DLC"></label><label>Link Magnet 1 (opcional)<input id="magnet" placeholder="magnet:?xt=urn:btih:..."></label>
@@ -94,7 +94,7 @@
     <div class="two"><button class="btn primary" type="submit">Entrar</button><button class="btn secondary" type="button" id="signup">Criar conta</button></div><p id="auth-status" class="status"></p>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.24.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.24.4"></script>
 <script src="personagens.js?v=3.7.8" defer></script>
 <script src="audio-283.js?v=2.8.3" defer></script>
 <script src="novidades-29.js?v=2.9" defer></script>
