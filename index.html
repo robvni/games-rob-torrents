@@ -30,10 +30,32 @@
   border-radius: 0 !important;
   display: block;
 }
-.detail-art35 > img {
+/* A página de detalhes usa a mesma ampliação visual do catálogo.
+   Área de 340 × 435 no desktop, reduzida proporcionalmente no celular. */
+#game-detail35 .detail-art35 {
+  width: 100% !important;
+  min-width: 0;
+  align-self: start;
+}
+#game-detail35 .detail-art35 > img,
+#game-detail35 .detail-art35 > .cover-placeholder {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 340 / 435 !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  box-sizing: border-box;
+}
+#game-detail35 .detail-art35 > img {
   object-fit: contain !important;
   object-position: center !important;
   border-radius: 0 !important;
+  image-rendering: auto;
+}
+@media(max-width:700px){
+  #game-detail35 .detail-art35 {max-width:250px;margin-inline:auto}
 }
 </style>
 <style>
@@ -119,7 +141,7 @@
     <div class="two"><button class="btn primary" type="submit">Entrar</button><button class="btn secondary" type="button" id="signup">Criar conta</button></div><p id="auth-status" class="status"></p>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.27.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app-ultimate36.js?v=3.7.27.2"></script>
 <script src="personagens.js?v=3.7.8" defer></script>
 <script src="audio-283.js?v=2.8.3" defer></script>
 <script src="novidades-29.js?v=2.9" defer></script>
